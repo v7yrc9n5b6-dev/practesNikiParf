@@ -14,10 +14,24 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
-    ~MainWindow() override;
+    MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
+
+private slots:
+    // Слоты для кнопок (заглушки)
+    void onAddFilesClicked();
+    void onAddFolderClicked();
+    void onRemoveFileClicked();
+    void onClearListClicked();
+    void onBrowseOutputClicked();
+    void onBrowseExtractClicked();
+    void onArchiveClicked();
+    void onExtractClicked();
+    void onExitClicked();
+    void onAboutClicked();
 
 private:
     Ui::MainWindow *ui;
 };
+
 #endif // MAINWINDOW_H
