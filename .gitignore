@@ -1,0 +1,14 @@
+build/
+*-build/
+*.user
+.DS_Store
+*.o
+*.so
+*.dylib
+*.a
+*.exe
+*.tmp
+*.log
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
