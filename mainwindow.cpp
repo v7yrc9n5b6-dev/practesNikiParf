@@ -18,7 +18,6 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     qDebug() << "setupUi completed";
 
-    // ===== ПОДКЛЮЧЕНИЕ СИГНАЛОВ =====
     connect(ui->addFilesButton, &QPushButton::clicked, this, &MainWindow::onAddFilesClicked);
     connect(ui->addFolderButton, &QPushButton::clicked, this, &MainWindow::onAddFolderClicked);
     connect(ui->removeFileButton, &QPushButton::clicked, this, &MainWindow::onRemoveFileClicked);
@@ -28,13 +27,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->archiveButton, &QPushButton::clicked, this, &MainWindow::onArchiveClicked);
     connect(ui->extractButton, &QPushButton::clicked, this, &MainWindow::onExtractClicked);
 
-    // Меню
     connect(ui->actionAddFiles, &QAction::triggered, this, &MainWindow::onAddFilesClicked);
     connect(ui->actionAddFolder, &QAction::triggered, this, &MainWindow::onAddFolderClicked);
     connect(ui->actionExit, &QAction::triggered, this, &MainWindow::onExitClicked);
     connect(ui->actionAbout, &QAction::triggered, this, &MainWindow::onAboutClicked);
 
-    // Включение/отключение поля пароля
     connect(ui->useEncryptionCheckBox, &QCheckBox::toggled, ui->passwordEdit, &QLineEdit::setEnabled);
 
     ui->statusLabel->setText("Готов к работе");
@@ -120,13 +117,11 @@ void MainWindow::onArchiveClicked()
         files.append(ui->fileListWidget->item(i)->text());
     }
 
-    // ===== ПОЛУЧАЕМ ПАРАМЕТРЫ =====
     QString outputDir = ui->outputPathEdit->text();
     QString method = ui->compressionMethodCombo->currentText();
     bool useEncryption = ui->useEncryptionCheckBox->isChecked();
     QString password = ui->passwordEdit->text();
 
-    // ===== ФОРМИРУЕМ УНИКАЛЬНОЕ ИМЯ АРХИВА =====
     QString dateTime = QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss");
     QString archiveName = "archive_" + method + "_" + dateTime + ".dat";
     QString archivePath = outputDir + "/" + archiveName;
@@ -154,7 +149,6 @@ void MainWindow::onArchiveClicked()
         file.close();
         qDebug() << "File size:" << fileData.size();
 
-        // ===== ВЫБОР МЕТОДА СЖАТИЯ =====
         QByteArray compressedData;
         QString usedMethod;
 
@@ -165,7 +159,6 @@ void MainWindow::onArchiveClicked()
             compressedData = HuffmanCompressor::compress(fileData);
             usedMethod = "Huffman";
         } else {
-            // Автоматический выбор
             if (fileData.size() < 1024) {
                 compressedData = RLECompressor::compress(fileData);
                 usedMethod = "RLE";
@@ -177,7 +170,6 @@ void MainWindow::onArchiveClicked()
 
         qDebug() << "Compressed size:" << compressedData.size();
 
-        // ШИФРОВАНИЕ
         if (useEncryption && !password.isEmpty()) {
             QByteArray encrypted = compressedData;
             for (int i = 0; i < encrypted.size(); ++i) {
@@ -186,7 +178,6 @@ void MainWindow::onArchiveClicked()
             compressedData = encrypted;
         }
 
-        // СОХРАНЕНИЕ В АРХИВ
         QFileInfo info(filePath);
         archiveData.append(info.fileName().toUtf8());
         archiveData.append('\0');
@@ -199,7 +190,6 @@ void MainWindow::onArchiveClicked()
         ui->progressBar->setValue(progress);
     }
 
-    // СОХРАНЕНИЕ АРХИВА
     QFile outputFile(archivePath);
     if (!outputFile.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(this, "Ошибка", "Не удалось создать архив!");
