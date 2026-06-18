@@ -13,6 +13,8 @@ qt_add_executable(pracresNikiParf
     mainwindow.ui
     rlecompressor.h
     rlecompressor.cpp
+    huffmancompressor.h
+    huffmancompressor.cpp
 )
 
 target_link_libraries(pracresNikiParf

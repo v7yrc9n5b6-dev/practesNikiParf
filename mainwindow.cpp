@@ -1,16 +1,22 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "rlecompressor.h"
+#include "huffmancompressor.h"
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QFile>
-#include <QTextStream>
+#include <QDir>
+#include <QDebug>
+#include <QDateTime>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
+    qDebug() << "=== MainWindow Constructor START ===";
+
     ui->setupUi(this);
+    qDebug() << "setupUi completed";
 
     // ===== ПОДКЛЮЧЕНИЕ СИГНАЛОВ =====
     connect(ui->addFilesButton, &QPushButton::clicked, this, &MainWindow::onAddFilesClicked);
@@ -30,16 +36,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Включение/отключение поля пароля
     connect(ui->useEncryptionCheckBox, &QCheckBox::toggled, ui->passwordEdit, &QLineEdit::setEnabled);
+
+    ui->statusLabel->setText("Готов к работе");
+    qDebug() << "=== MainWindow Constructor END ===";
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
 }
-
-// ============================================
-// СЛОТЫ С РЕАЛЬНОЙ ЛОГИКОЙ RLE
-// ============================================
 
 void MainWindow::onAddFilesClicked()
 {
@@ -76,9 +81,10 @@ void MainWindow::onClearListClicked()
 
 void MainWindow::onBrowseOutputClicked()
 {
-    QString folder = QFileDialog::getExistingDirectory(this, "Выберите папку для сохранения");
+    QString folder = QFileDialog::getExistingDirectory(this, "Выберите папку для сохранения архива");
     if (!folder.isEmpty()) {
         ui->outputPathEdit->setText(folder);
+        qDebug() << "Выбрана папка для сохранения:" << folder;
     }
 }
 
@@ -87,16 +93,18 @@ void MainWindow::onBrowseExtractClicked()
     QString folder = QFileDialog::getExistingDirectory(this, "Выберите папку для распаковки");
     if (!folder.isEmpty()) {
         ui->extractPathEdit->setText(folder);
+        qDebug() << "Выбрана папка для распаковки:" << folder;
     }
 }
 
 // ============================================
-// ГЛАВНАЯ КНОПКА: СОЗДАТЬ АРХИВ (С RLE СЖАТИЕМ)
+// ГЛАВНАЯ ФУНКЦИЯ АРХИВАЦИИ
 // ============================================
 
 void MainWindow::onArchiveClicked()
 {
-    // ===== ПРОВЕРКА ВВОДА =====
+    qDebug() << "=== onArchiveClicked START ===";
+
     if (ui->fileListWidget->count() == 0) {
         QMessageBox::warning(this, "Ошибка", "Добавьте хотя бы один файл!");
         return;
@@ -107,26 +115,35 @@ void MainWindow::onArchiveClicked()
         return;
     }
 
-    // ===== ПОДГОТОВКА К АРХИВАЦИИ =====
     QStringList files;
     for (int i = 0; i < ui->fileListWidget->count(); ++i) {
         files.append(ui->fileListWidget->item(i)->text());
     }
 
+    // ===== ПОЛУЧАЕМ ПАРАМЕТРЫ =====
     QString outputDir = ui->outputPathEdit->text();
-    QString archiveName = "archive_rle.enc";
+    QString method = ui->compressionMethodCombo->currentText();
+    bool useEncryption = ui->useEncryptionCheckBox->isChecked();
+    QString password = ui->passwordEdit->text();
+
+    // ===== ФОРМИРУЕМ УНИКАЛЬНОЕ ИМЯ АРХИВА =====
+    QString dateTime = QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss");
+    QString archiveName = "archive_" + method + "_" + dateTime + ".dat";
     QString archivePath = outputDir + "/" + archiveName;
 
-    ui->progressBar->setValue(0);
-    ui->statusLabel->setText("Архивация (RLE)...");
+    qDebug() << "Method:" << method;
+    qDebug() << "Encryption:" << useEncryption;
+    qDebug() << "Archive path:" << archivePath;
 
-    // ===== АРХИВАЦИЯ С RLE =====
+    ui->progressBar->setValue(0);
+    ui->statusLabel->setText("Архивация...");
+
     QByteArray archiveData;
     int totalFiles = files.size();
-    int currentFile = 0;
 
-    for (const QString &filePath : files) {
-        // Читаем файл
+    for (int idx = 0; idx < totalFiles; ++idx) {
+        QString filePath = files[idx];
+
         QFile file(filePath);
         if (!file.open(QIODevice::ReadOnly)) {
             QMessageBox::warning(this, "Ошибка", "Не удалось открыть: " + filePath);
@@ -135,27 +152,54 @@ void MainWindow::onArchiveClicked()
 
         QByteArray fileData = file.readAll();
         file.close();
+        qDebug() << "File size:" << fileData.size();
 
-        // СЖАТИЕ RLE
-        QByteArray compressedData = RLECompressor::compress(fileData);
+        // ===== ВЫБОР МЕТОДА СЖАТИЯ =====
+        QByteArray compressedData;
+        QString usedMethod;
 
-        // Сохраняем в архив
-        QFileInfo fileInfo(filePath);
-        archiveData.append(fileInfo.fileName().toUtf8());
-        archiveData.append('\0');  // Разделитель имени
+        if (method == "RLE (Run-Length Encoding)") {
+            compressedData = RLECompressor::compress(fileData);
+            usedMethod = "RLE";
+        } else if (method == "Хаффман") {
+            compressedData = HuffmanCompressor::compress(fileData);
+            usedMethod = "Huffman";
+        } else {
+            // Автоматический выбор
+            if (fileData.size() < 1024) {
+                compressedData = RLECompressor::compress(fileData);
+                usedMethod = "RLE";
+            } else {
+                compressedData = HuffmanCompressor::compress(fileData);
+                usedMethod = "Huffman";
+            }
+        }
+
+        qDebug() << "Compressed size:" << compressedData.size();
+
+        // ШИФРОВАНИЕ
+        if (useEncryption && !password.isEmpty()) {
+            QByteArray encrypted = compressedData;
+            for (int i = 0; i < encrypted.size(); ++i) {
+                encrypted[i] = encrypted[i] ^ password[i % password.size()].toLatin1();
+            }
+            compressedData = encrypted;
+        }
+
+        // СОХРАНЕНИЕ В АРХИВ
+        QFileInfo info(filePath);
+        archiveData.append(info.fileName().toUtf8());
+        archiveData.append('\0');
+        archiveData.append(usedMethod.toUtf8());
+        archiveData.append('\0');
         archiveData.append(compressedData);
-        archiveData.append('\0');  // Разделитель данных
+        archiveData.append('\0');
 
-        currentFile++;
-        int progress = (currentFile * 100) / totalFiles;
+        int progress = ((idx + 1) * 100) / totalFiles;
         ui->progressBar->setValue(progress);
-
-        // Показываем информацию о сжатии
-        QString info = RLECompressor::getCompressionInfo(fileData, compressedData);
-        qDebug() << fileInfo.fileName() << ":\n" << info;
     }
 
-    // ===== СОХРАНЕНИЕ АРХИВА =====
+    // СОХРАНЕНИЕ АРХИВА
     QFile outputFile(archivePath);
     if (!outputFile.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(this, "Ошибка", "Не удалось создать архив!");
@@ -164,7 +208,6 @@ void MainWindow::onArchiveClicked()
     outputFile.write(archiveData);
     outputFile.close();
 
-    // ===== РЕЗУЛЬТАТ =====
     ui->progressBar->setValue(100);
     ui->statusLabel->setText("Архив создан: " + archiveName);
 
@@ -172,31 +215,35 @@ void MainWindow::onArchiveClicked()
                              "Архив создан!\n"
                              "Файлов: " + QString::number(totalFiles) + "\n"
                                                                  "Размер архива: " + QString::number(archiveData.size()) + " байт\n"
-                                                                         "Путь: " + archivePath);
+                                                                         "Метод: " + method + "\n"
+                                            "Имя: " + archiveName + "\n"
+                                                 "Путь: " + archivePath);
+
+    qDebug() << "=== onArchiveClicked END ===";
 }
 
 // ============================================
-// КНОПКА: РАСПАКОВАТЬ АРХИВ (С RLE РАСПАКОВКОЙ)
+// РАСПАКОВКА
 // ============================================
 
 void MainWindow::onExtractClicked()
 {
+    qDebug() << "=== onExtractClicked START ===";
+
     if (ui->extractPathEdit->text().isEmpty()) {
         QMessageBox::warning(this, "Ошибка", "Выберите папку для распаковки!");
         return;
     }
 
-    // ===== ВЫБОР АРХИВА =====
     QString archivePath = QFileDialog::getOpenFileName(this,
                                                        "Выберите архив для распаковки",
                                                        QString(),
-                                                       "Архивы (*.enc)");
+                                                       "Архивы (*.dat *.enc)");
 
     if (archivePath.isEmpty()) {
         return;
     }
 
-    // ===== ЧТЕНИЕ АРХИВА =====
     QFile archiveFile(archivePath);
     if (!archiveFile.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(this, "Ошибка", "Не удалось открыть архив!");
@@ -207,33 +254,44 @@ void MainWindow::onExtractClicked()
     archiveFile.close();
 
     ui->progressBar->setValue(0);
-    ui->statusLabel->setText("Распаковка (RLE)...");
+    ui->statusLabel->setText("Распаковка...");
 
-    // ===== РАСПАКОВКА =====
     QByteArray data = archiveData;
     int fileCount = 0;
     int pos = 0;
     QString outputDir = ui->extractPathEdit->text();
 
     while (pos < data.size()) {
-        // Ищем имя файла
         int nameEnd = data.indexOf('\0', pos);
         if (nameEnd == -1) break;
 
         QString fileName = QString::fromUtf8(data.mid(pos, nameEnd - pos));
         pos = nameEnd + 1;
 
-        // Ищем конец данных
+        int methodEnd = data.indexOf('\0', pos);
+        if (methodEnd == -1) break;
+
+        QString method = QString::fromUtf8(data.mid(pos, methodEnd - pos));
+        pos = methodEnd + 1;
+
         int dataEnd = data.indexOf('\0', pos);
         if (dataEnd == -1) break;
 
         QByteArray compressedData = data.mid(pos, dataEnd - pos);
         pos = dataEnd + 1;
 
-        // РАСПАКОВКА RLE
-        QByteArray decompressedData = RLECompressor::decompress(compressedData);
+        qDebug() << "Extracting:" << fileName << "method:" << method;
 
-        // Сохраняем файл
+        QByteArray decompressedData;
+
+        if (method == "RLE") {
+            decompressedData = RLECompressor::decompress(compressedData);
+        } else if (method == "Huffman") {
+            decompressedData = HuffmanCompressor::decompress(compressedData);
+        } else {
+            decompressedData = compressedData;
+        }
+
         QString outputPath = outputDir + "/" + fileName;
         QFile outputFile(outputPath);
         if (outputFile.open(QIODevice::WriteOnly)) {
@@ -242,11 +300,10 @@ void MainWindow::onExtractClicked()
         }
 
         fileCount++;
-        int progress = (fileCount * 100) / 10;  // Примерный прогресс
+        int progress = (fileCount * 100) / 10;
         ui->progressBar->setValue(progress);
     }
 
-    // ===== РЕЗУЛЬТАТ =====
     ui->progressBar->setValue(100);
     ui->statusLabel->setText("Распаковка завершена");
 
@@ -254,6 +311,8 @@ void MainWindow::onExtractClicked()
                              "Распаковка завершена!\n"
                              "Восстановлено файлов: " + QString::number(fileCount) + "\n"
                                                                 "Папка: " + outputDir);
+
+    qDebug() << "=== onExtractClicked END ===";
 }
 
 void MainWindow::onExitClicked()
@@ -265,12 +324,11 @@ void MainWindow::onAboutClicked()
 {
     QMessageBox::about(this, "О программе",
                        "📦 Архиватор с шифрованием\n"
-                       "Версия 1.0\n\n"
+                       "Версия 2.0\n\n"
                        "Реализовано:\n"
                        "✅ Сжатие RLE\n"
+                       "✅ Сжатие Хаффмана\n"
                        "✅ Упаковка нескольких файлов\n"
                        "✅ Распаковка архивов\n\n"
-                       "В разработке:\n"
-                       "⏳ Сжатие Хаффмана\n"
-                       "⏳ Шифрование");
+                       "Автор: Никифоров Илья");
 }

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>900</width>
-    <height>700</height>
+    <height>750</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -150,6 +150,28 @@
          <property name="echoMode">
           <enum>QLineEdit::Password</enum>
          </property>
+        </widget>
+       </item>
+       <item row="2" column="0" colspan="3">
+        <widget class="QComboBox" name="compressionMethodCombo">
+         <property name="currentIndex">
+          <number>2</number>
+         </property>
+         <item>
+          <property name="text">
+           <string>RLE (Run-Length Encoding)</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Хаффман</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Автоматический выбор</string>
+          </property>
+         </item>
         </widget>
        </item>
       </layout>
