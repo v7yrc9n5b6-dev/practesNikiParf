@@ -3,32 +3,29 @@
 
 #include <QByteArray>
 #include <QString>
-#include <QMap>
 
-class HuffmanCompressor
-{
-public:
-    HuffmanCompressor();
-    ~HuffmanCompressor();
+// ============================================
+// ОСНОВНЫЕ ФУНКЦИИ
+// ============================================
 
-    static QByteArray compress(const QByteArray &data);
-    static QByteArray decompress(const QByteArray &compressedData);
-    static QString getCompressionInfo(const QByteArray &original,
-                                      const QByteArray &compressed);
+QByteArray huffman_compress(const QByteArray &data);
+QByteArray huffman_decompress(const QByteArray &data);
 
-private:
-    struct Node {
-        char symbol;
-        int freq;
-        Node* left;
-        Node* right;
-        Node(char s, int f) : symbol(s), freq(f), left(nullptr), right(nullptr) {}
-        Node(Node* l, Node* r) : symbol(0), freq(l->freq + r->freq), left(l), right(r) {}
-    };
+// ============================================
+// ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================
 
-    static Node* buildTree(const QMap<char, int>& freq);
-    static void generateCodes(Node* node, QString code, QMap<char, QString>& codes);
-    static void deleteTree(Node* node);
+// Информация о сжатии
+struct HuffmanInfo {
+    qint64 original_size;
+    qint64 compressed_size;
+    double ratio;
+    double saved_percent;
+    int unique_symbols;
+    int tree_depth;
 };
+
+HuffmanInfo huffman_get_info(const QByteArray &original, const QByteArray &compressed);
+QString huffman_info_to_string(const HuffmanInfo &info);
 
 #endif // HUFFMANCOMPRESSOR_H

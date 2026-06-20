@@ -6,38 +6,208 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>900</width>
-    <height>750</height>
+    <width>800</width>
+    <height>650</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Архиватор с шифрованием</string>
   </property>
+  <property name="styleSheet">
+   <string>QMainWindow {
+    background-color: #1e1e1e;
+}
+QGroupBox {
+    font-weight: bold;
+    color: #ffffff;
+    border: 2px solid #444;
+    border-radius: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 5px 0 5px;
+    color: #ffffff;
+}
+QPushButton {
+    border-radius: 5px;
+    padding: 8px 15px;
+    font-weight: bold;
+    color: white;
+    background-color: #3a3a3a;
+    border: 1px solid #555;
+}
+QPushButton:hover {
+    background-color: #5a5a5a;
+    border: 1px solid #888;
+}
+QPushButton#addFilesButton {
+    background-color: #1565C0;
+}
+QPushButton#addFilesButton:hover {
+    background-color: #1E88E5;
+}
+QPushButton#addFolderButton {
+    background-color: #2E7D32;
+}
+QPushButton#addFolderButton:hover {
+    background-color: #43A047;
+}
+QPushButton#removeFileButton {
+    background-color: #C62828;
+}
+QPushButton#removeFileButton:hover {
+    background-color: #E53935;
+}
+QPushButton#clearListButton {
+    background-color: #6A1B9A;
+}
+QPushButton#clearListButton:hover {
+    background-color: #8E24AA;
+}
+QPushButton#archiveButton {
+    background-color: #2E7D32;
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 10px;
+}
+QPushButton#archiveButton:hover {
+    background-color: #43A047;
+}
+QPushButton#extractButton {
+    background-color: #0D47A1;
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 10px;
+}
+QPushButton#extractButton:hover {
+    background-color: #1565C0;
+}
+QPushButton#extractSingleFileButton {
+    background-color: #E65100;
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 10px;
+}
+QPushButton#extractSingleFileButton:hover {
+    background-color: #F57C00;
+}
+QPushButton#browseOutputButton {
+    background-color: #37474F;
+}
+QPushButton#browseOutputButton:hover {
+    background-color: #546E7A;
+}
+QPushButton#browseExtractButton {
+    background-color: #37474F;
+}
+QPushButton#browseExtractButton:hover {
+    background-color: #546E7A;
+}
+QLabel {
+    color: #e0e0e0;
+}
+QListWidget {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    border-radius: 5px;
+    padding: 5px;
+}
+QListWidget::item {
+    color: #e0e0e0;
+}
+QListWidget::item:selected {
+    background-color: #1565C0;
+}
+QLineEdit {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    border-radius: 5px;
+    padding: 5px;
+}
+QLineEdit:disabled {
+    color: #666;
+}
+QComboBox {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    border-radius: 5px;
+    padding: 5px;
+}
+QComboBox::drop-down {
+    border: none;
+}
+QComboBox QAbstractItemView {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    selection-background-color: #1565C0;
+}
+QCheckBox {
+    color: #e0e0e0;
+}
+QProgressBar {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    border-radius: 5px;
+    text-align: center;
+}
+QProgressBar::chunk {
+    background-color: #4CAF50;
+    border-radius: 5px;
+}
+QMenuBar {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+QMenuBar::item:selected {
+    background-color: #333;
+}
+QMenu {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+QMenu::item:selected {
+    background-color: #1565C0;
+}
+QStatusBar {
+    color: #e0e0e0;
+}</string>
+  </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="mainLayout">
     <property name="spacing">
+     <number>10</number>
+    </property>
+    <property name="leftMargin">
      <number>15</number>
     </property>
+    <property name="topMargin">
+     <number>15</number>
+    </property>
+    <property name="rightMargin">
+     <number>15</number>
+    </property>
+    <property name="bottomMargin">
+     <number>15</number>
+    </property>
+
+    <!-- БЛОК 1: ФАЙЛЫ -->
     <item>
      <widget class="QGroupBox" name="filesGroup">
       <property name="title">
-       <string>📁 Файлы для архивации</string>
+       <string>📂 Файлы для архивации</string>
       </property>
       <layout class="QVBoxLayout" name="filesLayout">
        <item>
         <widget class="QListWidget" name="fileListWidget">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>150</height>
-          </size>
-         </property>
-         <property name="styleSheet">
-          <string>QListWidget {
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    padding: 5px;
-}</string>
+         <property name="minimumHeight">
+          <number>120</number>
          </property>
         </widget>
        </item>
@@ -67,7 +237,7 @@
          <item>
           <widget class="QPushButton" name="clearListButton">
            <property name="text">
-            <string>🗑️ Очистить</string>
+            <string>🗑️ Очистить всё</string>
            </property>
           </widget>
          </item>
@@ -89,23 +259,59 @@
       </layout>
      </widget>
     </item>
+
+    <!-- БЛОК 2: НАСТРОЙКИ -->
     <item>
      <widget class="QGroupBox" name="settingsGroup">
       <property name="title">
-       <string>⚙️ Настройки архивации</string>
+       <string>⚙️ Настройки</string>
       </property>
       <layout class="QGridLayout" name="settingsLayout">
        <property name="verticalSpacing">
-        <number>10</number>
+        <number>8</number>
        </property>
        <item row="0" column="0">
-        <widget class="QLabel" name="label">
+        <widget class="QLabel" name="labelMethod">
          <property name="text">
-          <string>Сохранить архив:</string>
+          <string>Метод сжатия:</string>
          </property>
         </widget>
        </item>
        <item row="0" column="1">
+        <widget class="QComboBox" name="compressionMethodCombo">
+         <item>
+          <property name="text">
+           <string>RLE (Run-Length Encoding)</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Huffman</string>
+          </property>
+         </item>
+        </widget>
+       </item>
+       <item row="0" column="2">
+        <spacer name="settingsSpacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item row="1" column="0">
+        <widget class="QLabel" name="labelOutput">
+         <property name="text">
+          <string>Сохранить в:</string>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
         <widget class="QLineEdit" name="outputPathEdit">
          <property name="readOnly">
           <bool>true</bool>
@@ -115,34 +321,24 @@
          </property>
         </widget>
        </item>
-       <item row="0" column="2">
+       <item row="1" column="2">
         <widget class="QPushButton" name="browseOutputButton">
          <property name="text">
-          <string>📂 Обзор...</string>
+          <string>📂 Обзор</string>
          </property>
         </widget>
        </item>
-       <item row="1" column="0">
+       <item row="2" column="0">
         <widget class="QCheckBox" name="useEncryptionCheckBox">
          <property name="text">
-          <string>🔒 Использовать шифрование</string>
-         </property>
-         <property name="checked">
-          <bool>true</bool>
+          <string>🔒 Шифровать</string>
          </property>
         </widget>
        </item>
-       <item row="1" column="1">
-        <widget class="QLabel" name="label_2">
-         <property name="text">
-          <string>Пароль:</string>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="2">
+       <item row="2" column="1">
         <widget class="QLineEdit" name="passwordEdit">
          <property name="enabled">
-          <bool>true</bool>
+          <bool>false</bool>
          </property>
          <property name="placeholderText">
           <string>Введите пароль...</string>
@@ -152,56 +348,20 @@
          </property>
         </widget>
        </item>
-       <item row="2" column="0" colspan="3">
-        <widget class="QComboBox" name="compressionMethodCombo">
-         <property name="currentIndex">
-          <number>2</number>
-         </property>
-         <item>
-          <property name="text">
-           <string>RLE (Run-Length Encoding)</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Хаффман</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Автоматический выбор</string>
-          </property>
-         </item>
-        </widget>
-       </item>
       </layout>
      </widget>
     </item>
+
+    <!-- БЛОК 3: ГЛАВНЫЕ КНОПКИ -->
     <item>
      <layout class="QHBoxLayout" name="actionLayout">
       <property name="spacing">
-       <number>20</number>
+       <number>15</number>
       </property>
       <item>
        <widget class="QPushButton" name="archiveButton">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>45</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string>QPushButton {
-    font-weight: bold;
-    font-size: 14px;
-    background-color: #4CAF50;
-    color: white;
-    border-radius: 8px;
-    padding: 10px;
-}
-QPushButton:hover {
-    background-color: #45a049;
-}</string>
+        <property name="minimumHeight">
+         <number>50</number>
         </property>
         <property name="text">
          <string>📦 Создать архив</string>
@@ -210,46 +370,42 @@ QPushButton:hover {
       </item>
       <item>
        <widget class="QPushButton" name="extractButton">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>45</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string>QPushButton {
-    font-weight: bold;
-    font-size: 14px;
-    background-color: #2196F3;
-    color: white;
-    border-radius: 8px;
-    padding: 10px;
-}
-QPushButton:hover {
-    background-color: #1976D2;
-}</string>
+        <property name="minimumHeight">
+         <number>50</number>
         </property>
         <property name="text">
          <string>📂 Распаковать архив</string>
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QPushButton" name="extractSingleFileButton">
+        <property name="minimumHeight">
+         <number>50</number>
+        </property>
+        <property name="text">
+         <string>📄 Распаковать файл</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </item>
+
+    <!-- БЛОК 4: РАСПАКОВКА -->
     <item>
      <widget class="QGroupBox" name="extractGroup">
       <property name="title">
        <string>📂 Распаковка</string>
       </property>
-      <layout class="QGridLayout" name="extractLayout">
-       <item row="0" column="0">
-        <widget class="QLabel" name="label_3">
+      <layout class="QHBoxLayout" name="extractLayout">
+       <item>
+        <widget class="QLabel" name="labelExtract">
          <property name="text">
           <string>Распаковать в:</string>
          </property>
         </widget>
        </item>
-       <item row="0" column="1">
+       <item>
         <widget class="QLineEdit" name="extractPathEdit">
          <property name="readOnly">
           <bool>true</bool>
@@ -259,58 +415,55 @@ QPushButton:hover {
          </property>
         </widget>
        </item>
-       <item row="0" column="2">
+       <item>
         <widget class="QPushButton" name="browseExtractButton">
          <property name="text">
-          <string>📂 Обзор...</string>
+          <string>📂 Обзор</string>
          </property>
         </widget>
        </item>
       </layout>
      </widget>
     </item>
+
+    <!-- БЛОК 5: ПРОГРЕСС + СТАТУС -->
     <item>
      <widget class="QProgressBar" name="progressBar">
-      <property name="minimumSize">
-       <size>
-        <width>0</width>
-        <height>25</height>
-       </size>
+      <property name="minimumHeight">
+       <number>20</number>
       </property>
       <property name="value">
        <number>0</number>
-      </property>
-      <property name="styleSheet">
-       <string>QProgressBar {
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    text-align: center;
-}
-QProgressBar::chunk {
-    background-color: #4CAF50;
-    border-radius: 5px;
-}</string>
       </property>
      </widget>
     </item>
     <item>
      <widget class="QLabel" name="statusLabel">
       <property name="text">
-       <string>Готов к работе</string>
+       <string>✅ Готов к работе</string>
       </property>
       <property name="alignment">
        <set>Qt::AlignCenter</set>
       </property>
+      <property name="styleSheet">
+       <string>QLabel {
+    color: #888;
+    font-size: 11px;
+}</string>
+      </property>
      </widget>
     </item>
+
    </layout>
   </widget>
+
+  <!-- МЕНЮ -->
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>900</width>
+     <width>800</width>
      <height>22</height>
     </rect>
    </property>
@@ -332,6 +485,8 @@ QProgressBar::chunk {
    <addaction name="menuFile"/>
    <addaction name="menuHelp"/>
   </widget>
+
+  <!-- ДЕЙСТВИЯ МЕНЮ -->
   <action name="actionAddFiles">
    <property name="text">
     <string>➕ Добавить файлы</string>

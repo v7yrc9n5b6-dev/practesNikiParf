@@ -4,31 +4,29 @@
 #include <QByteArray>
 #include <QString>
 
-class RLECompressor
-{
-public:
-    RLECompressor();
-    ~RLECompressor();
+// ============================================
+// ОСНОВНЫЕ ФУНКЦИИ
+// ============================================
 
-    // ===== ОСНОВНЫЕ ФУНКЦИИ =====
+QByteArray rle_compress(const QByteArray &data);
+QByteArray rle_decompress(const QByteArray &data);
 
-    // Сжатие данных алгоритмом RLE
-    static QByteArray compress(const QByteArray &data);
+// ============================================
+// ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================
 
-    // Распаковка данных (восстановление)
-    static QByteArray decompress(const QByteArray &compressedData);
+// Проверка, является ли файл сжатым RLE (эвристика, для UI)
+bool rle_is_compressed(const QByteArray &data);
 
-    // Проверка, является ли файл сжатым RLE
-    static bool isRLECompressed(const QByteArray &data);
-
-    // Получить информацию о сжатии
-    static QString getCompressionInfo(const QByteArray &original,
-                                      const QByteArray &compressed);
-
-private:
-    // Вспомогательные функции
-    static QByteArray encodeRLE(const QByteArray &data);
-    static QByteArray decodeRLE(const QByteArray &data);
+// Информация о сжатии (размеры, коэффициент)
+struct CompressionInfo {
+    qint64 original_size;
+    qint64 compressed_size;
+    double ratio;
+    double saved_percent;
 };
+
+CompressionInfo rle_get_info(const QByteArray &original, const QByteArray &compressed);
+QString rle_info_to_string(const CompressionInfo &info);
 
 #endif // RLECOMPRESSOR_H

@@ -1,142 +1,131 @@
 #include "rlecompressor.h"
 #include <QDebug>
-#include <QMap>
-
-RLECompressor::RLECompressor()
-{
-}
-
-RLECompressor::~RLECompressor()
-{
-}
 
 // ============================================
-// ОСНОВНАЯ ФУНКЦИЯ СЖАТИЯ RLE
+// RLE (Run-Length Encoding)
+//
+// Формат: последовательность записей фиксированной длины:
+//   [байт-символ (1 байт)] [количество повторов (1 байт, 1..255)]
+//
+// Работаем строго с сырыми байтами (unsigned char), НЕ интерпретируем
+// данные как UTF-8 текст — это бинарные данные любого файла,
+// поэтому никаких "угадываний" длины символа быть не должно.
+// Формат всегда однозначен при распаковке.
 // ============================================
 
-QByteArray RLECompressor::compress(const QByteArray &data)
+QByteArray rle_compress(const QByteArray &data)
 {
+    qDebug() << "=== RLE Compress START ===";
+    qDebug() << "Input size:" << data.size();
+
+    QByteArray result;
     if (data.isEmpty()) {
-        return QByteArray();
+        qDebug() << "Empty data, returning empty";
+        return result;
     }
 
-    QByteArray compressed;
+    const int size = data.size();
+    result.reserve(size); // грубая оценка
     int i = 0;
-    int dataSize = data.size();
 
-    while (i < dataSize) {
-        int count = 1;
-        char currentChar = data[i];
+    while (i < size) {
+        const unsigned char symbol = static_cast<unsigned char>(data[i]);
+        int runLength = 1;
 
-        // Подсчёт повторяющихся символов
-        while (i + count < dataSize && data[i + count] == currentChar) {
-            count++;
+        // Считаем повтор, но не больше 255 - столько влезает в 1 байт
+        while (i + runLength < size &&
+               static_cast<unsigned char>(data[i + runLength]) == symbol &&
+               runLength < 255) {
+            ++runLength;
         }
 
-        // Записываем символ
-        compressed.append(currentChar);
+        result.append(static_cast<char>(symbol));
+        result.append(static_cast<char>(runLength));
 
-        // Записываем количество (если больше 1)
-        if (count > 1) {
-            compressed.append(static_cast<char>(count));
-        }
-
-        i += count;
+        i += runLength;
     }
 
-    return compressed;
+    qDebug() << "Compressed size:" << result.size();
+    qDebug() << "=== RLE Compress END ===";
+    return result;
 }
 
-// ============================================
-// ФУНКЦИЯ РАСПАКОВКИ RLE
-// ============================================
-
-QByteArray RLECompressor::decompress(const QByteArray &compressedData)
+QByteArray rle_decompress(const QByteArray &data)
 {
-    if (compressedData.isEmpty()) {
-        return QByteArray();
-    }
+    qDebug() << "=== RLE Decompress START ===";
+    qDebug() << "Input size:" << data.size();
 
-    QByteArray decompressed;
-    int i = 0;
-    int dataSize = compressedData.size();
-
-    while (i < dataSize) {
-        char currentChar = compressedData[i];
-        i++;
-
-        int count = 1;
-
-        // Если есть следующий байт, проверяем, не является ли он числом
-        if (i < dataSize) {
-            char nextByte = compressedData[i];
-            // Если следующий байт - число (количество повторений)
-            if (nextByte >= 2 && nextByte <= 255) {
-                count = static_cast<unsigned char>(nextByte);
-                i++;
-            }
-        }
-
-        // Добавляем символ count раз
-        for (int j = 0; j < count; j++) {
-            decompressed.append(currentChar);
-        }
-    }
-
-    return decompressed;
-}
-
-// ============================================
-// ПРОВЕРКА, ЯВЛЯЕТСЯ ЛИ ДАННЫЕ СЖАТЫМИ RLE
-// ============================================
-
-bool RLECompressor::isRLECompressed(const QByteArray &data)
-{
+    QByteArray result;
     if (data.isEmpty()) {
-        return false;
+        qDebug() << "Empty data, returning empty";
+        return result;
     }
 
-    // Простая проверка: сжатые данные обычно короче
-    // и содержат повторяющиеся паттерны
-    // Это упрощённая проверка
-    return data.size() > 0;
-}
-
-// ============================================
-// ИНФОРМАЦИЯ О СЖАТИИ
-// ============================================
-
-QString RLECompressor::getCompressionInfo(const QByteArray &original,
-                                          const QByteArray &compressed)
-{
-    qint64 originalSize = original.size();
-    qint64 compressedSize = compressed.size();
-    double compressionRatio = 0.0;
-
-    if (originalSize > 0) {
-        compressionRatio = (1.0 - (double)compressedSize / originalSize) * 100.0;
+    if (data.size() % 2 != 0) {
+        qDebug() << "Corrupted RLE stream: odd length (" << data.size() << ")";
+        return result;
     }
 
-    return QString("Оригинальный размер: %1 байт\n"
-                   "Сжатый размер: %2 байт\n"
-                   "Сжатие: %3%")
-        .arg(originalSize)
-        .arg(compressedSize)
-        .arg(compressionRatio, 0, 'f', 1);
+    result.reserve(data.size() * 2); // грубая оценка
+    int pos = 0;
+
+    while (pos + 1 < data.size()) {
+        const unsigned char symbol = static_cast<unsigned char>(data[pos]);
+        const unsigned char count  = static_cast<unsigned char>(data[pos + 1]);
+        pos += 2;
+
+        if (count == 0) {
+            qDebug() << "Corrupted RLE stream: zero run length at pos" << pos;
+            break;
+        }
+
+        result.append(static_cast<qsizetype>(count), static_cast<char>(symbol));
+    }
+
+    qDebug() << "Decompressed size:" << result.size();
+    qDebug() << "=== RLE Decompress END ===";
+    return result;
 }
 
 // ============================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ
 // ============================================
 
-QByteArray RLECompressor::encodeRLE(const QByteArray &data)
+bool rle_is_compressed(const QByteArray &data)
 {
-    // Упрощённая версия сжатия (для совместимости)
-    return compress(data);
+    // Чисто эвристическая проверка: чётная длина и не пусто.
+    // Стопроцентно надёжно отличить RLE-поток от произвольных данных
+    // в этом формате невозможно — используется только для подсказки UI.
+    return data.size() >= 2 && data.size() % 2 == 0;
 }
 
-QByteArray RLECompressor::decodeRLE(const QByteArray &data)
+CompressionInfo rle_get_info(const QByteArray &original, const QByteArray &compressed)
 {
-    // Упрощённая версия распаковки (для совместимости)
-    return decompress(data);
+    CompressionInfo info;
+
+    info.original_size = original.size();
+    info.compressed_size = compressed.size();
+
+    if (info.original_size > 0 && info.compressed_size > 0) {
+        info.ratio = static_cast<double>(info.compressed_size) / info.original_size;
+        info.saved_percent = (1.0 - info.ratio) * 100.0;
+    } else {
+        info.ratio = 1.0;
+        info.saved_percent = 0.0;
+    }
+
+    return info;
+}
+
+QString rle_info_to_string(const CompressionInfo &info)
+{
+    return QString("=== RLE Compression Info ===\n"
+                   "Original size: %1 bytes\n"
+                   "Compressed size: %2 bytes\n"
+                   "Compression ratio: %3\n"
+                   "Saved: %4%")
+        .arg(info.original_size)
+        .arg(info.compressed_size)
+        .arg(info.ratio, 0, 'f', 2)
+        .arg(info.saved_percent, 0, 'f', 1);
 }

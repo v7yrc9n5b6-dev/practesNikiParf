@@ -18,7 +18,6 @@ public:
     ~MainWindow();
 
 private slots:
-    // Слоты для кнопок (заглушки)
     void onAddFilesClicked();
     void onAddFolderClicked();
     void onRemoveFileClicked();
@@ -27,6 +26,7 @@ private slots:
     void onBrowseExtractClicked();
     void onArchiveClicked();
     void onExtractClicked();
+    void onExtractSingleFileClicked();   // ← НОВЫЙ СЛОТ
     void onExitClicked();
     void onAboutClicked();
 
