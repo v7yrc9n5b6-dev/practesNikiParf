@@ -9,6 +9,26 @@
 #include <QDebug>
 #include <QDateTime>
 
+// ============================================
+// XOR ШИФРОВАНИЕ / ДЕШИФРОВАНИЕ
+// ============================================
+static QByteArray xorEncryptDecrypt(const QByteArray &data, const QString &password)
+{
+    if (password.isEmpty() || data.isEmpty()) {
+        return data;
+    }
+
+    QByteArray result = data;
+    QByteArray pwd = password.toUtf8();
+    int pwdLen = pwd.size();
+
+    for (int i = 0; i < result.size(); ++i) {
+        result[i] = result[i] ^ pwd[i % pwdLen];
+    }
+
+    return result;
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -218,6 +238,12 @@ void MainWindow::onArchiveClicked()
             }
         }
 
+        // ===== ШИФРОВАНИЕ =====
+        if (ui->useEncryptionCheckBox->isChecked() && !ui->passwordEdit->text().isEmpty()) {
+            compressedData = xorEncryptDecrypt(compressedData, ui->passwordEdit->text());
+            qDebug() << "Encrypted, size:" << compressedData.size();
+        }
+
         QFileInfo info(filePath);
 
         archiveData.append(info.fileName().toUtf8());
@@ -253,7 +279,8 @@ void MainWindow::onArchiveClicked()
                              "Архив создан!\n"
                              "Файлов: " + QString::number(totalFiles) + "\n"
                                                                  "Размер архива: " + QString::number(archiveData.size()) + " байт\n"
-                                                                         "Путь: " + archivePath);
+                                                                         "Шифрование: " + QString(ui->useEncryptionCheckBox->isChecked() ? "Включено" : "Отключено") + "\n"
+                                                                                                                "Путь: " + archivePath);
 
     qDebug() << "=== onArchiveClicked END ===";
 }
@@ -314,6 +341,12 @@ void MainWindow::onExtractClicked()
         if (pos + compressedSize > archiveData.size()) break;
         QByteArray compressedData = archiveData.mid(pos, compressedSize);
         pos += compressedSize;
+
+        // ===== ДЕШИФРОВАНИЕ =====
+        if (!ui->passwordEdit->text().isEmpty()) {
+            compressedData = xorEncryptDecrypt(compressedData, ui->passwordEdit->text());
+            qDebug() << "Decrypted, size:" << compressedData.size();
+        }
 
         qDebug() << "Extracting:" << fileName
                  << "method:" << method
@@ -403,6 +436,11 @@ void MainWindow::onExtractSingleFileClicked()
     QByteArray compressedData = compressedFile.readAll();
     compressedFile.close();
 
+    // ===== ДЕШИФРОВАНИЕ (если есть пароль) =====
+    if (!ui->passwordEdit->text().isEmpty()) {
+        compressedData = xorEncryptDecrypt(compressedData, ui->passwordEdit->text());
+    }
+
     QString method = (ext == "rle") ? "RLE" : "Huffman";
 
     QByteArray decompressedData;
@@ -451,6 +489,7 @@ void MainWindow::onAboutClicked()
                        "✅ Упаковка нескольких файлов\n"
                        "✅ Распаковка архива\n"
                        "✅ Распаковка отдельного файла\n"
+                       "✅ Шифрование XOR\n"
                        "✅ Сохранение оригинального размера\n\n"
                        "Автор: Никифоров Илья");
 }
